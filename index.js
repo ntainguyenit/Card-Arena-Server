@@ -10,7 +10,13 @@ const rooms = new Map();
 const waitingByBet = new Map();
 
 app.get('/health', (_req, res) => {
-    res.json({ status: 'ok', game: 'card-arena-2d', rooms: rooms.size });
+    res.json({
+        status: 'ok',
+        game: 'card-arena-2d',
+        rooms: rooms.size,
+        waiting: waitingByBet.size,
+        time: Date.now()
+    });
 });
 
 const server = http.createServer(app);
@@ -150,6 +156,7 @@ function createRoom(p1Socket, p1Name, p2Socket, p2Name, isBotMatch, bet) {
             oppScore: 0
         });
     }
+    console.log(`[ROOM] Created ${roomId} (${bet} Xu): ${room.players[0].name} vs ${room.players[1].name}`);
 }
 
 function chooseBotCard(botHand, trumpSuit) {
@@ -226,6 +233,14 @@ function resolveRound(room) {
 }
 
 io.on('connection', (socket) => {
+    console.log(`[CONN] Connected: ${socket.id}`);
+
+    socket.on('ping_check', (clientTime, cb) => {
+        if (typeof cb === 'function') {
+            cb({ serverTime: Date.now(), clientTime });
+        }
+    });
+
     socket.on('join_bot', (payload) => {
         const bet = sanitizeBet(payload?.bet);
         const name = payload?.name || 'Bạn';
@@ -245,6 +260,7 @@ io.on('connection', (socket) => {
         } else {
             waitingByBet.set(bet, { socket, name });
             socket.emit('waiting_opponent', { bet });
+            console.log(`[QUEUE] ${name} (${socket.id}) waiting at ${bet} Xu`);
         }
     });
 
@@ -316,6 +332,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('disconnect', () => {
+        console.log(`[CONN] Disconnected: ${socket.id}`);
         removeFromQueues(socket.id);
         for (const [roomId, room] of rooms.entries()) {
             const idx = room.players.findIndex((p) => p.socketId === socket.id);
