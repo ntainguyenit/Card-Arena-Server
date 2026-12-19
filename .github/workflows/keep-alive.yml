@@ -1,4 +1,4 @@
-﻿name: Keep Card Arena Server Awake
+name: Keep Card Arena Server Awake
 
 on:
   schedule:
@@ -10,4 +10,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Wake Render Server
-        run: curl -fsS --max-time 30 https://card-arena-server-1okd.onrender.com/health
+        run: curl -sS -L --retry 3 --retry-delay 10 --max-time 60 https://card-arena-server-1okd.onrender.com/health || echo "Server đang thức dậy..."
